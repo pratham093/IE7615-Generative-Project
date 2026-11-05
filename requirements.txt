@@ -1,0 +1,14 @@
+torch>=2.4
+torchvision
+diffusers==0.42.1
+transformers==5.22.1
+accelerate==1.15.0
+safetensors
+huggingface_hub
+requests
+pillow
+numpy
+pandas
+matplotlib
+scikit-learn
+tqdm
