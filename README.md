@@ -19,6 +19,7 @@ We condition a pre-trained latent diffusion model, Stable Diffusion v1.5, on Tra
 | `notebooks/02_text_to_embedding.ipynb` | text to embedding pipeline, embedding analysis, five prompt to image test runs |
 | `scripts/` | command line versions of the notebook steps |
 | `slurm/` | environment setup and job script for the Explorer cluster |
+| `run_m1.bat`, `run_m1.sh` | one-step Milestone 1 run on a laptop GPU, guide in `RUN_ON_A_LAPTOP.md` |
 | `prompts/` | prompts written by the team |
 | `docs/` | milestone documents |
 
@@ -58,7 +59,7 @@ pip install -r requirements.txt jupyterlab
 jupyter lab notebooks
 ```
 
-Outputs, the dataset and the Hugging Face model cache go to `work/` in the repository, about 7 GB together. Set the environment variable `T2I_STORE` to put them somewhere else.
+Outputs, the dataset and the Hugging Face model cache go to `work/` in the repository, about 7 GB together. Set the environment variable `T2I_STORE` to put them somewhere else. `run_m1.bat` (Windows) and `run_m1.sh` (Linux) do all of the above, run both notebooks headless and pack `M1_results.zip` with `scripts/pack_results.py`.
 
 ### Google Colab
 
