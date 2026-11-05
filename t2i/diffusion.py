@@ -17,6 +17,12 @@ SCHEDULERS = {
 }
 
 
+def load_vae(model_id=SD_MODEL, device="cuda", dtype=torch.float16):
+    variant = "fp16" if dtype == torch.float16 else None
+    return AutoencoderKL.from_pretrained(
+        model_id, subfolder="vae", torch_dtype=dtype, variant=variant).to(device).eval()
+
+
 class LatentDiffusion:
     """Stable Diffusion v1.5 UNet and VAE driven by our own classifier-free guidance loop.
 
@@ -27,8 +33,7 @@ class LatentDiffusion:
         variant = "fp16" if dtype == torch.float16 else None
         self.unet = UNet2DConditionModel.from_pretrained(
             model_id, subfolder="unet", torch_dtype=dtype, variant=variant).to(device).eval()
-        self.vae = AutoencoderKL.from_pretrained(
-            model_id, subfolder="vae", torch_dtype=dtype, variant=variant).to(device).eval()
+        self.vae = load_vae(model_id, device, dtype)
         self.scheduler_config = DDIMScheduler.load_config(model_id, subfolder="scheduler")
         self.vae_scale = 2 ** (len(self.vae.config.block_out_channels) - 1)
         self.device, self.dtype = device, dtype
