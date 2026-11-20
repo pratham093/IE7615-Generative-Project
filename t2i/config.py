@@ -1,6 +1,9 @@
 SD_MODEL = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 CLIP_MODEL = "openai/clip-vit-large-patch14"
 BERT_MODEL = "bert-base-uncased"
+# caption filter: a CLIP that neither conditions nor evaluates, applied to the train split only
+CLIP_FILTER_MODEL = "openai/clip-vit-base-patch32"
+EVAL_CLIP = ("ViT-H-14", "laion2b_s32b_b79k")
 
 SEED = 42
 IMAGE_SIZE = 512

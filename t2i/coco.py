@@ -95,16 +95,27 @@ def metadata_reject(rec):
     return None
 
 
-def waterfill(counts, total):
-    """Quotas per group that add up to total and are as equal as the group sizes allow."""
+def balanced_quota(counts, total):
+    """Equal share per group; a group's shortfall is filled by the others in proportion to their spare images."""
     total = min(total, sum(counts.values()))
-    level, top = 0, max(counts.values())
-    while level < top and sum(min(c, level + 1) for c in counts.values()) <= total:
-        level += 1
-    quota = {k: min(c, level) for k, c in counts.items()}
-    extra = total - sum(quota.values())
-    for k in sorted(counts, key=lambda k: (-counts[k], k))[:extra]:
-        quota[k] += 1
+    share = total // len(counts)
+    quota = {k: min(c, share) for k, c in counts.items()}
+    while (left := total - sum(quota.values())) > 0:
+        spare = {k: counts[k] - quota[k] for k in sorted(counts) if counts[k] > quota[k]}
+        room = sum(spare.values())
+        raw = {k: left * s / room for k, s in spare.items()}
+        add = {k: min(spare[k], int(raw[k])) for k in spare}
+        rest = left - sum(add.values())
+        for k in sorted(spare, key=lambda k: (int(raw[k]) - raw[k], k)):
+            if rest == 0:
+                break
+            if add[k] < spare[k]:
+                add[k] += 1
+                rest -= 1
+        if not any(add.values()):
+            break
+        for k, a in add.items():
+            quota[k] += a
     return quota
 
 
@@ -176,8 +187,8 @@ def build_dataset(out_dir, cache_dir, splits=C.SPLITS, seed=C.SEED, size=C.IMAGE
                   clip_drop_percent=C.CLIP_DROP_PERCENT, device="cuda"):
     """Curate a class-balanced COCO Captions subset and write images, metadata.jsonl, pairs.csv, stats.json."""
     out_dir = Path(out_dir)
-    stats = {"seed": seed, "image_size": size, "clip_model": C.CLIP_MODEL,
-             "clip_drop_percent": clip_drop_percent, "splits": {}}
+    stats = {"seed": seed, "image_size": size, "clip_filter_model": C.CLIP_FILTER_MODEL,
+             "clip_filter_split": "train", "clip_drop_percent": clip_drop_percent, "splits": {}}
     candidates = {}
 
     for split, (coco_split, target) in splits.items():
@@ -185,7 +196,7 @@ def build_dataset(out_dir, cache_dir, splits=C.SPLITS, seed=C.SEED, size=C.IMAGE
         rejects = Counter(metadata_reject(r) for r in index)
         pool = [r for r in index if metadata_reject(r) is None]
         groups = group_shuffled(pool, seed)
-        quota = waterfill({k: len(v) for k, v in groups.items()}, int(target * C.CANDIDATE_SPARE))
+        quota = balanced_quota({k: len(v) for k, v in groups.items()}, int(target * C.CANDIDATE_SPARE))
         cands = [r for k in sorted(groups) for r in groups[k][:quota[k]]]
         status = download_images(cands, out_dir / "images" / split, size)
         candidates[split] = [r for r in cands if status[r["image_id"]] == "ok"]
@@ -201,24 +212,27 @@ def build_dataset(out_dir, cache_dir, splits=C.SPLITS, seed=C.SEED, size=C.IMAGE
             "download": dict(Counter(status.values())),
         }
 
-    scorer = ClipScorer(device=device, dtype=torch.float16 if device == "cuda" else torch.float32)
-    every_score = []
+    scorer = ClipScorer(C.CLIP_FILTER_MODEL, device=device, dtype=torch.float16 if device == "cuda" else torch.float32)
+    train_scores = []
     for split, recs in candidates.items():
-        files = [out_dir / "images" / split / f"{r['image_id']:012d}.jpg" for r in recs]
-        img_feats = scorer.image_features(files)
         owners, texts = [], []
         for n, r in enumerate(recs):
             owners += [n] * len(r["captions"])
             texts += r["captions"]
-        scores = (scorer.text_features(texts) * img_feats[owners]).sum(-1).tolist()
         tokens = scorer.token_counts(texts)
+        if split == "train":
+            files = [out_dir / "images" / split / f"{r['image_id']:012d}.jpg" for r in recs]
+            img_feats = scorer.image_features(files)
+            scores = (scorer.text_features(texts) * img_feats[owners]).sum(-1).tolist()
+            train_scores += [s for s, t in zip(scores, tokens) if t <= C.MAX_TOKENS]
+        else:
+            scores = [None] * len(texts)
         pos = 0
         for r in recs:
             k = len(r["captions"])
             r["_scores"], r["_tokens"] = scores[pos:pos + k], tokens[pos:pos + k]
             pos += k
-        every_score += [s for s, t in zip(scores, tokens) if t <= C.MAX_TOKENS]
-    threshold = float(np.percentile(every_score, clip_drop_percent))
+    threshold = float(np.percentile(train_scores, clip_drop_percent))
     stats["clip_threshold"] = threshold
     del scorer
     if device == "cuda":
@@ -231,15 +245,16 @@ def build_dataset(out_dir, cache_dir, splits=C.SPLITS, seed=C.SEED, size=C.IMAGE
         for r in recs:
             kept, kept_scores, dropped = [], [], []
             for cap, s, t in zip(r["captions"], r["_scores"], r["_tokens"]):
+                score = None if s is None else round(s, 4)
                 if t > C.MAX_TOKENS:
                     too_long += 1
-                    dropped.append({"caption": cap, "reason": "tokens", "clip": round(s, 4)})
-                elif s < threshold:
+                    dropped.append({"caption": cap, "reason": "tokens", "clip": score})
+                elif s is not None and s < threshold:
                     low_clip += 1
-                    dropped.append({"caption": cap, "reason": "clip", "clip": round(s, 4)})
+                    dropped.append({"caption": cap, "reason": "clip", "clip": score})
                 else:
                     kept.append(cap)
-                    kept_scores.append(round(s, 4))
+                    kept_scores.append(score)
             r["_kept"], r["_kept_scores"], r["_dropped"] = kept, kept_scores, dropped
             if len(kept) >= C.MIN_CAPTIONS:
                 valid.append(r)
@@ -248,7 +263,7 @@ def build_dataset(out_dir, cache_dir, splits=C.SPLITS, seed=C.SEED, size=C.IMAGE
         groups = defaultdict(list)
         for r in valid:
             groups[r["supercategory"]].append(r)
-        quota = waterfill({k: len(v) for k, v in groups.items()}, target)
+        quota = balanced_quota({k: len(v) for k, v in groups.items()}, target)
         chosen = sorted((r for k in groups for r in groups[k][:quota[k]]), key=lambda r: r["image_id"])
         chosen_ids = {r["image_id"] for r in chosen}
         for r in recs:
