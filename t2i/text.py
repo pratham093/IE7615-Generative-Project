@@ -41,6 +41,17 @@ class ClipTextEncoder:
             pooled.append(out.pooler_output.cpu())
         return torch.cat(states), torch.cat(pooled)
 
+    @torch.no_grad()
+    def states(self, prompts, layer="last"):
+        """Token states [B,77,768] and the attention mask, left on the GPU, for adapters and training."""
+        tok = self.tokenize(prompts)
+        out = self.model(input_ids=tok.input_ids.to(self.device), output_hidden_states=layer != "last")
+        if layer == "last":
+            h = out.last_hidden_state
+        else:
+            h = text_tower(self.model).final_layer_norm(out.hidden_states[-2])
+        return h, tok.attention_mask.to(self.device)
+
 
 class BertTextEncoder:
     """bert-base-uncased padded to the same 77 positions. Its 768-d states match the UNet's
@@ -67,6 +78,12 @@ class BertTextEncoder:
             cls.append(h[:, 0].cpu())
             mean.append(((h * mask).sum(1) / mask.sum(1)).cpu())
         return torch.cat(states), torch.cat(cls), torch.cat(mean)
+
+    @torch.no_grad()
+    def states(self, prompts):
+        """Token states [B,77,768] and the attention mask, left on the GPU, for adapters and training."""
+        tok = self.tokenize(prompts).to(self.device)
+        return self.model(**tok).last_hidden_state, tok.attention_mask
 
 
 def build_eval_cache(prompts, image_ids, clip_encoder, path):

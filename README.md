@@ -14,9 +14,21 @@ We condition a pre-trained latent diffusion model, Stable Diffusion v1.5, on Tra
 | `t2i/text.py` | CLIP text encoder from the Stable Diffusion checkpoint, BERT encoder, eval embedding cache |
 | `t2i/latents.py` | pixel normalisation, VAE latent cache, reconstruction quality |
 | `t2i/alignment.py` | CLIP image and text features in the shared space, recall@K |
-| `t2i/diffusion.py` | UNet and VAE with our guidance loop and six schedulers |
+| `t2i/diffusion.py` | UNet and VAE with our guidance loop: six schedulers, timestep spacing, Karras sigmas, conditioning strength, per-prompt seeds |
+| `t2i/validate.py` | fp32 check of our loop against `diffusers.StableDiffusionPipeline` |
+| `t2i/adapter.py` | the 2-layer Transformer adapter used for BERT and for the CLIP control |
+| `t2i/conditioning.py` | prompts to the 77 x 768 conditioning for each embedding choice, LoRA loading |
+| `t2i/train.py` | training of the BERT adapter, CLIP adapter and LoRA, with resumable checkpoints and logs |
+| `t2i/runs.py` | run configs (one factor changed from the baseline) and the resumable image generator |
+| `t2i/prompts.py` | eval and stratified 250-prompt sets with stored per-prompt seeds |
+| `t2i/safety.py` | the Stable Diffusion safety checker applied to every generated image |
+| `t2i/metrics.py` | OpenCLIP ViT-H/14 CLIP score and KID on clean-fid Inception features, with bootstrap intervals |
+| `configs/m2/` | one JSON file per Milestone 2 run |
 | `notebooks/01_coco_subset.ipynb` | builds and inspects the curated dataset and its latents |
 | `notebooks/02_text_to_embedding.ipynb` | text to embedding pipeline, embedding analysis, five prompt to image test runs |
+| `notebooks/03_m2_loop_and_sweeps.ipynb` | loop validation and the sampler, schedule, guidance, strength and embedding runs |
+| `notebooks/04_m2_adapters_and_lora.ipynb` | training of the three variants, training logs, their generation runs |
+| `notebooks/05_m2_tuning_summary.ipynb` | scores, tuning figures, picks for the 1,000-prompt anchors, early samples |
 | `scripts/` | command line versions of the notebook steps |
 | `slurm/` | environment setup and job script for the Explorer cluster |
 | `run_m1.bat`, `run_m1.sh` | one-step Milestone 1 run on a laptop GPU, guide in `RUN_ON_A_LAPTOP.md` |
@@ -70,10 +82,16 @@ Open [01_coco_subset](https://colab.research.google.com/github/pratham093/IE7615
 | Path in the output folder | Contents | Written by |
 |---|---|---|
 | `coco_cache/` | COCO 2017 annotation archive and a compact index per split | 01 |
+| `prompts/` | eval1000 and subset250 prompt sets with per-prompt seeds | 01 |
+| `gen/<run>/` | generated images, manifest, config and scores of one run | 03, 04, 05 |
+| `train/<variant>/` | checkpoints, final weights, training and validation logs, progress samples | 04 |
+| `features/` | cached Inception features per run | 05 |
+| `configs/anchors/` | the six 1,000-prompt anchor configs | 05 |
+| `M2_results.zip` | everything needed for the Milestone 2 write-up | 05 |
 | `coco_t2i/`, `coco_t2i.zip` | the curated dataset, as a folder and as one archive | 01 |
 | `latents/{train,eval}_latents.pt` | VAE posterior mean and std of every image | 01 |
 | `embeddings/eval_text.pt` | conditioning for the 1,000 eval prompts | 02 |
-| `results/m1/` | figures, metadata copies, test samples and their settings | 01, 02 |
+| `results/m1/`, `results/m2/` | figures, tables, loop validation, early samples | 01 to 05 |
 | `hf/` | Hugging Face model cache (outside Colab) | 01, 02 |
 
 ### Command line
@@ -85,9 +103,24 @@ python scripts/encode_text.py --data work/coco_t2i --out work/embeddings/eval_te
 python scripts/generate.py --prompts prompts/m1_custom.txt --out results/samples --scheduler ddim --steps 50 --guidance 7.5
 ```
 
+## Milestone 2
+
+The baseline is DPM-Solver++ 2M, 25 steps, guidance w = 7.5, CLIP final layer and the frozen UNet. Every run in `configs/m2` changes one setting and generates the stratified 250-prompt subset, each prompt with the same stored seed in every run: samplers DDPM, DDIM, PNDM, Euler and DPM-Solver++ at 10, 25, 50 and 100 steps; timestep spacing (linspace, leading, trailing) and Karras sigmas; w in 1, 2, 3, 5, 7.5, 10 and 15; conditioning strength alpha in 0.25 to 1.25; CLIP penultimate layer, BERT with adapter, CLIP with adapter and LoRA. That is 37 runs and 9,250 images; notebook 05 then writes the six 1,000-prompt anchor configs.
+
+The BERT adapter, the CLIP adapter control and LoRA (rank 8 on the attention projections) share one budget: 4,000 optimizer steps at an effective batch of 8, AdamW at 1e-4 with 200 warmup steps, gradient clipping at 1.0 and 10% caption dropout, on the cached VAE latents of the 4,000 training pairs. Training writes `train_log.csv`, `val_log.csv` (a fixed validation loss next to the unchanged model's), progress samples every 1,000 steps and a checkpoint every 250 steps, from which it resumes.
+
+Generated images are saved as JPEG at quality 95, the same encoding as the real eval crops, so both sides of every score go through one pipeline. Each run folder holds a manifest with the seed, timing and safety checker flag of every image.
+
+```bash
+python scripts/validate_loop.py
+python scripts/run_configs.py --group baseline guidance schedule
+python scripts/train.py --variant bert_adapter
+python scripts/score_runs.py
+```
+
 ## Data
 
-The subset comes from COCO Captions 2017: 4,000 images from train2017 for fine-tuning and 1,000 from val2017 for evaluation. Images are balanced across the 12 COCO supercategories by the supercategory that covers the most area, grayscale images and images under 320 px or wider than 2:1 are removed, and the rest are center cropped to 512 x 512. For the diffusion model the pixels are scaled to [-1, 1] and encoded once by the Stable Diffusion VAE into 4 x 64 x 64 latents. Captions are normalised, limited to 5 to 40 words and 77 CLIP tokens, deduplicated per image, and the 2% that agree least with their image under CLIP ViT-L/14 are dropped. Each image keeps at least 3 captions, and one of them is its primary prompt.
+The subset comes from COCO Captions 2017: 4,000 images from train2017 for fine-tuning and 1,000 from val2017 for evaluation. Images are balanced across the 12 COCO supercategories by the supercategory that covers the most area, grayscale images and images under 320 px or wider than 2:1 are removed, and the rest are center cropped to 512 x 512. For the diffusion model the pixels are scaled to [-1, 1] and encoded once by the Stable Diffusion VAE into 4 x 64 x 64 latents. Captions are normalised, limited to 5 to 40 words and 77 CLIP tokens and deduplicated per image. On the train split only, the 2% that agree least with their image under CLIP ViT-B/32 are dropped; the eval split is never filtered by a CLIP model. Each image keeps at least 3 captions, and one of them is its primary prompt.
 
 | File | Contents |
 |---|---|
@@ -104,7 +137,10 @@ The images themselves are not stored in this repository. The code rebuilds the s
 |---|---|---|
 | Denoiser and autoencoder | Stable Diffusion v1.5 UNet (860M) and VAE | `stable-diffusion-v1-5/stable-diffusion-v1-5` |
 | Text encoder | CLIP ViT-L/14 text transformer (123M), as stored in the checkpoint | same |
-| Caption filter and retrieval | CLIP ViT-L/14 image and text towers | `openai/clip-vit-large-patch14` |
+| Embedding analysis and retrieval | CLIP ViT-L/14 image and text towers | `openai/clip-vit-large-patch14` |
+| Caption filter, train split only | CLIP ViT-B/32 | `openai/clip-vit-base-patch32` |
+| Prompt alignment score | OpenCLIP ViT-H/14 | `laion/CLIP-ViT-H-14-laion2B-s32B-b79K` |
+| Safety checker | Stable Diffusion v1.5 safety checker | `stable-diffusion-v1-5/stable-diffusion-v1-5` |
 | Alternative text encoder | BERT base uncased (110M) | `bert-base-uncased` |
 
 ## Reproducibility

@@ -1,0 +1,13 @@
+{
+ "name": "ddim_25",
+ "group": "sampler",
+ "prompt_set": "subset250",
+ "sampler": "ddim",
+ "steps": 25,
+ "guidance": 7.5,
+ "spacing": null,
+ "karras": false,
+ "alpha": 1.0,
+ "embedding": "clip_last",
+ "unet": "frozen"
+}

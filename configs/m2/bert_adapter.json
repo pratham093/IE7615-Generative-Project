@@ -1,0 +1,13 @@
+{
+ "name": "bert_adapter",
+ "group": "embedding",
+ "prompt_set": "subset250",
+ "sampler": "dpmpp_2m",
+ "steps": 25,
+ "guidance": 7.5,
+ "spacing": null,
+ "karras": false,
+ "alpha": 1.0,
+ "embedding": "bert_adapter",
+ "unet": "frozen"
+}

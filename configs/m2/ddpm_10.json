@@ -1,0 +1,13 @@
+{
+ "name": "ddpm_10",
+ "group": "sampler",
+ "prompt_set": "subset250",
+ "sampler": "ddpm",
+ "steps": 10,
+ "guidance": 7.5,
+ "spacing": null,
+ "karras": false,
+ "alpha": 1.0,
+ "embedding": "clip_last",
+ "unet": "frozen"
+}

@@ -1,0 +1,13 @@
+{
+ "name": "alpha0.25",
+ "group": "strength",
+ "prompt_set": "subset250",
+ "sampler": "dpmpp_2m",
+ "steps": 25,
+ "guidance": 7.5,
+ "spacing": null,
+ "karras": false,
+ "alpha": 0.25,
+ "embedding": "clip_last",
+ "unet": "frozen"
+}
