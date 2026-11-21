@@ -74,9 +74,9 @@ def kid(gen, real, n_boot=0, seed=0):
     yy = (kyy.sum() - np.trace(kyy)) / (n * (n - 1))
 
     def mmd(idx):
-        m = len(idx)
+        # a bootstrap sample repeats images, and a copy paired with itself would inflate the within-set term
         sub = kxx[np.ix_(idx, idx)]
-        return (sub.sum() - np.trace(sub)) / (m * (m - 1)) + yy - 2 * kxy[idx].mean()
+        return sub[idx[:, None] != idx[None, :]].mean() + yy - 2 * kxy[idx].mean()
 
     value = 1000 * mmd(np.arange(len(gen)))
     if not n_boot:
