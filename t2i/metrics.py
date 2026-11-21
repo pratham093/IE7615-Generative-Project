@@ -31,7 +31,8 @@ class ClipScore:
     @torch.no_grad()
     def __call__(self, files, prompts, batch_size=32):
         out = []
-        dtype = next(self.model.parameters()).dtype
+        # open_clip keeps some parameters in fp32 under precision="fp16", so take the patch conv's dtype
+        dtype = self.model.visual.conv1.weight.dtype
         for i in range(0, len(files), batch_size):
             images = torch.stack([self.preprocess(Image.open(f).convert("RGB")) for f in files[i:i + batch_size]])
             img = self.model.encode_image(images.to(self.device, dtype))
