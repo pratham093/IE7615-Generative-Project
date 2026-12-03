@@ -1,0 +1,13 @@
+{
+ "name": "alpha1.25_novel50",
+ "group": "novel",
+ "prompt_set": "novel50",
+ "sampler": "dpmpp_2m",
+ "steps": 25,
+ "guidance": 7.5,
+ "spacing": null,
+ "karras": false,
+ "alpha": 1.25,
+ "embedding": "clip_last",
+ "unet": "frozen"
+}

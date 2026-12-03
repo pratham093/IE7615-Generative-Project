@@ -1,0 +1,13 @@
+{
+ "name": "lora_w5",
+ "group": "guidance_embedding",
+ "prompt_set": "subset250",
+ "sampler": "dpmpp_2m",
+ "steps": 25,
+ "guidance": 5.0,
+ "spacing": null,
+ "karras": false,
+ "alpha": 1.0,
+ "embedding": "clip_last",
+ "unet": "lora"
+}

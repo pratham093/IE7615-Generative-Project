@@ -23,12 +23,15 @@ We condition a pre-trained latent diffusion model, Stable Diffusion v1.5, on Tra
 | `t2i/prompts.py` | eval and stratified 250-prompt sets with stored per-prompt seeds |
 | `t2i/safety.py` | the Stable Diffusion safety checker applied to every generated image |
 | `t2i/metrics.py` | OpenCLIP ViT-H/14 CLIP score and KID on clean-fid Inception features, with bootstrap intervals |
-| `configs/m2/` | one JSON file per Milestone 2 run |
+| `t2i/evaluate.py` | FID, Inception Score, precision and recall, LPIPS diversity, object recall, paired bootstrap |
+| `configs/m2/`, `configs/m3/` | one JSON file per run |
 | `notebooks/01_coco_subset.ipynb` | builds and inspects the curated dataset and its latents |
 | `notebooks/02_text_to_embedding.ipynb` | text to embedding pipeline, embedding analysis, five prompt to image test runs |
 | `notebooks/03_m2_loop_and_sweeps.ipynb` | loop validation and the sampler, schedule, guidance, strength and embedding runs |
 | `notebooks/04_m2_adapters_and_lora.ipynb` | training of the three variants, training logs, their generation runs |
 | `notebooks/05_m2_tuning_summary.ipynb` | scores, tuning figures, picks for the 1,000-prompt anchors, early samples |
+| `notebooks/06_m3_generation.ipynb` | Milestone 3 generation: anchors, guidance by embedding, diversity seeds, novel prompts, matched loop check |
+| `notebooks/07_m3_evaluation.ipynb` | FID, IS, KID, precision and recall, CLIP score, object recall, LPIPS, paired comparisons, tables, figures, galleries |
 | `scripts/` | command line versions of the notebook steps |
 | `slurm/` | environment setup and job script for the Explorer cluster |
 | `run_m1.bat`, `run_m1.sh` | one-step Milestone 1 run on a laptop GPU, guide in `RUN_ON_A_LAPTOP.md` |
@@ -117,6 +120,20 @@ python scripts/run_configs.py --group baseline guidance schedule
 python scripts/train.py --variant bert_adapter
 python scripts/score_runs.py
 ```
+
+## Milestone 3
+
+Seven settings are generated on all 1,000 eval prompts: the baseline, the lowest-KID guidance scale and sampler from Milestone 2, conditioning strength 1.25, the CLIP adapter, the BERT adapter and LoRA. The guidance sweep is repeated for the BERT adapter and LoRA, 50 prompts get four seeds under every anchor for diversity, and 50 team-written prompts outside COCO (`prompts/novel50.tsv`) test unseen kinds of prompts. Notebook 06 generates them (a run list per account), notebook 07 scores everything.
+
+| Measure | How |
+|---|---|
+| FID, KID, Inception Score | one pass of clean-fid's Inception network; IS from its class probabilities; FID with a bootstrap spread, compared only between runs of equal size and next to held-out real photos |
+| Precision and recall | improved precision and recall with k = 3, against the real photos of the same prompts |
+| Prompt alignment | OpenCLIP ViT-H/14 CLIP score, and object recall: the share of COCO objects named in the caption and annotated in the photo that a Faster R-CNN finds in the generated image |
+| Diversity | mean pairwise LPIPS between four seeds of a prompt |
+| Comparisons | paired bootstrap of the difference from the baseline on the same prompts and seeds |
+
+Outputs go to `results/m3/` in the Drive folder and into `M3_results.zip`: `scores_m3.csv`, `table1_anchors.csv` to `table5_novel_prompts.csv`, `paired_vs_baseline.csv`, figures `fig1` to `fig9` and galleries `gallery1` to `gallery6`.
 
 ## Data
 

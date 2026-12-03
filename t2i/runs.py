@@ -39,6 +39,40 @@ def m2_configs():
     return cfgs
 
 
+def m3_configs():
+    """Milestone 3 sensitivity runs: the guidance sweep repeated for the BERT adapter and for LoRA."""
+    cfgs = []
+    for w in (2, 5, 10, 15):
+        cfgs.append(run_config(f"bert_adapter_w{w:g}", "guidance_embedding", embedding="bert_adapter", guidance=float(w)))
+        cfgs.append(run_config(f"lora_w{w:g}", "guidance_embedding", unet="lora", guidance=float(w)))
+    return cfgs
+
+
+NOVEL_SOURCES = ["baseline", "alpha1.25", "clip_adapter", "bert_adapter", "lora"]
+
+
+def m3_extra_configs():
+    """The alpha = 1.25 anchor, which had the best prompt alignment in Milestone 2, and runs of five
+    Milestone 2 settings on the 50 team-written prompts outside COCO."""
+    by_name = {c["name"]: c for c in m2_configs()}
+    novel = [dict(by_name[n], name=f"{n}_novel50", group="novel", prompt_set="novel50") for n in NOVEL_SOURCES]
+    return [anchor_config(by_name["alpha1.25"])] + novel
+
+
+def diversity_configs(anchor, extra_seeds=3, n=50):
+    """The settings of a 1,000-prompt anchor on the extra seeds of the diversity prompts."""
+    return [dict(anchor, name=f"{anchor['name']}_div{k}", group="diversity", prompt_set=f"div{n}_seed{k}")
+            for k in range(1, extra_seeds + 1)]
+
+
+def all_configs(repo, store):
+    """Every run config by name: the M2 and M3 sweeps, the anchors written by notebook 05 and their diversity runs."""
+    cfgs = load_configs(Path(repo) / "configs" / "m2") + load_configs(Path(repo) / "configs" / "m3")
+    cfgs += load_configs(Path(store) / "configs" / "anchors")
+    cfgs += [d for a in cfgs if a["group"] == "anchor" for d in diversity_configs(a)]
+    return {c["name"]: c for c in cfgs}
+
+
 def anchor_config(source, name=None):
     """The same settings as a 250-prompt run, on all 1,000 eval prompts."""
     cfg = dict(source, prompt_set="eval1000", group="anchor")

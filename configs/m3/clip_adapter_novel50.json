@@ -1,0 +1,13 @@
+{
+ "name": "clip_adapter_novel50",
+ "group": "novel",
+ "prompt_set": "novel50",
+ "sampler": "dpmpp_2m",
+ "steps": 25,
+ "guidance": 7.5,
+ "spacing": null,
+ "karras": false,
+ "alpha": 1.0,
+ "embedding": "clip_adapter",
+ "unet": "frozen"
+}
