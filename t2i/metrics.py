@@ -28,18 +28,21 @@ class ClipScore:
         self.tokenizer = open_clip.get_tokenizer(name)
         self.device = device
 
-    @torch.no_grad()
     def __call__(self, files, prompts, batch_size=32):
-        out = []
+        out = [self.images([Image.open(f).convert("RGB") for f in files[i:i + batch_size]], prompts[i:i + batch_size])
+               for i in range(0, len(files), batch_size)]
+        return np.concatenate(out)
+
+    @torch.no_grad()
+    def images(self, images, prompts):
+        """Scores PIL images against their prompts, used by the live demo."""
         # open_clip keeps some parameters in fp32 under precision="fp16", so take the patch conv's dtype
         dtype = self.model.visual.conv1.weight.dtype
-        for i in range(0, len(files), batch_size):
-            images = torch.stack([self.preprocess(Image.open(f).convert("RGB")) for f in files[i:i + batch_size]])
-            img = self.model.encode_image(images.to(self.device, dtype))
-            txt = self.model.encode_text(self.tokenizer(prompts[i:i + batch_size]).to(self.device))
-            cos = torch.nn.functional.cosine_similarity(img.float(), txt.float(), dim=-1)
-            out.append((100 * cos.clamp_min(0)).cpu())
-        return torch.cat(out).numpy()
+        pixels = torch.stack([self.preprocess(im) for im in images])
+        img = self.model.encode_image(pixels.to(self.device, dtype))
+        txt = self.model.encode_text(self.tokenizer(list(prompts)).to(self.device))
+        cos = torch.nn.functional.cosine_similarity(img.float(), txt.float(), dim=-1)
+        return (100 * cos.clamp_min(0)).cpu().numpy()
 
 
 class InceptionFeatures:
