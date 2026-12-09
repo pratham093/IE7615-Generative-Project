@@ -119,7 +119,8 @@ class Trainer:
             (self.out / "config.json").write_text(json.dumps(asdict(self.cfg), indent=1))
             return
         ck = torch.load(path, map_location="cpu", weights_only=False)
-        same = lambda d: {k: v for k, v in d.items() if k != "micro_batch"}
+        # a run may be continued to more steps; everything else must match
+        same = lambda d: {k: v for k, v in d.items() if k not in ("micro_batch", "steps")}
         if same(ck["config"]) != same(asdict(self.cfg)):
             raise ValueError(f"{path} was trained with a different config; use a new output folder")
         self._load_trainable(ck["weights"])
