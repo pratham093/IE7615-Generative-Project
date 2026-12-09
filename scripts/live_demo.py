@@ -26,6 +26,7 @@ def main():
     p.add_argument("--no-score", action="store_true", help="skip the CLIP scorer")
     p.add_argument("--port", type=int, default=7860)
     p.add_argument("--browser", action="store_true", help="open the app in the browser once it is ready")
+    p.add_argument("--ready-file", help="written once every model has loaded, so later starts can run offline")
     args = p.parse_args()
 
     store = store_dir()
@@ -38,6 +39,8 @@ def main():
     *_, (_, status) = demo.compare("A koala holding a cup of tea in a eucalyptus tree")
     print(f"one comparison of five images at 25 steps: {time.time() - start:.1f} s", flush=True)
     print(status, flush=True)
+    if args.ready_file:
+        Path(args.ready_file).write_text("models downloaded\n")
     build_ui(demo).queue(max_size=16).launch(share=args.share, server_name="0.0.0.0", server_port=args.port,
                                              show_error=True, inbrowser=args.browser)
 
