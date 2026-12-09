@@ -140,6 +140,10 @@ class Trainer:
         tmp = self.out / "last.pt.tmp"
         torch.save(ck, tmp)
         tmp.replace(self.out / "last.pt")
+        if self.step % 10000 == 0:
+            # milestone weights, so a long run can be evaluated at several lengths
+            torch.save({"variant": self.cfg.variant, "config": asdict(self.cfg), "step": self.step,
+                        "weights": self.trainable_state()}, self.out / f"weights_{self.step}.pt")
 
     def _next_indices(self, n):
         idx = []
