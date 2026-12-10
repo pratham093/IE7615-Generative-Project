@@ -24,6 +24,7 @@ We condition a pre-trained latent diffusion model, Stable Diffusion v1.5, on Tra
 | `t2i/safety.py` | the Stable Diffusion safety checker applied to every generated image |
 | `t2i/metrics.py` | OpenCLIP ViT-H/14 CLIP score and KID on clean-fid Inception features, with bootstrap intervals |
 | `t2i/evaluate.py` | FID, Inception Score, precision and recall, LPIPS diversity, object recall, paired bootstrap |
+| `t2i/demo.py` | the live demo: five settings from one seed, a guidance sweep and free settings, with every request logged |
 | `configs/m2/`, `configs/m3/` | one JSON file per run |
 | `notebooks/01_coco_subset.ipynb` | builds and inspects the curated dataset and its latents |
 | `notebooks/02_text_to_embedding.ipynb` | text to embedding pipeline, embedding analysis, five prompt to image test runs |
@@ -32,6 +33,9 @@ We condition a pre-trained latent diffusion model, Stable Diffusion v1.5, on Tra
 | `notebooks/05_m2_tuning_summary.ipynb` | scores, tuning figures, picks for the 1,000-prompt anchors, early samples |
 | `notebooks/06_m3_generation.ipynb` | Milestone 3 generation: anchors, guidance by embedding, diversity seeds, novel prompts, matched loop check |
 | `notebooks/07_m3_evaluation.ipynb` | FID, IS, KID, precision and recall, CLIP score, object recall, LPIPS, paired comparisons, tables, figures, galleries |
+| `notebooks/08_m4_live_demo.ipynb` | Milestone 4 live demo in Gradio, with a public link and a fallback cell |
+| `notebooks/09_m4_long_training.ipynb` | continues the BERT adapter run past 4,000 steps on Colab, keeping the weights every 10,000 steps |
+| `gallery/` | curated generated images with their prompts, seeds and settings, including failure cases |
 | `scripts/` | command line versions of the notebook steps |
 | `slurm/` | environment setup and job script for the Explorer cluster |
 | `run_m1.bat`, `run_m1.sh` | one-step Milestone 1 run on a laptop GPU, guide in `RUN_ON_A_LAPTOP.md` |
@@ -134,6 +138,81 @@ Seven settings are generated on all 1,000 eval prompts: the baseline, the lowest
 | Comparisons | paired bootstrap of the difference from the baseline on the same prompts and seeds |
 
 Outputs go to `results/m3/` in the Drive folder and into `M3_results.zip`: `scores_m3.csv`, `table1_anchors.csv` to `table5_novel_prompts.csv`, `paired_vs_baseline.csv`, figures `fig1` to `fig9` and galleries `gallery1` to `gallery6`.
+
+## Milestone 4
+
+### Results
+
+Here are the seven settings on all 1,000 unseen COCO captions, next to 1,000 held-out real photos. FID and KID are measured against the real evaluation photos, the CLIP score uses OpenCLIP ViT-H/14, and times are on a T4.
+
+| Setting | FID | KID × 1000 | CLIP score | Object recall | s / image |
+|---|---|---|---|---|---|
+| Baseline (w = 7.5, DPM-Solver++ 2M, 25 steps) | 65.9 | 5.24 | 34.2 | 0.89 | 3.7 |
+| Guidance w = 2 | 64.7 | 1.66 | 31.5 | 0.81 | 3.5 |
+| DDIM, 10 steps | 68.0 | 4.08 | 33.8 | 0.86 | 1.7 |
+| Conditioning strength α = 1.25 | 69.1 | 4.50 | 35.3 | 0.90 | 3.6 |
+| CLIP + adapter | 64.2 | 4.10 | 30.9 | 0.86 | 3.8 |
+| BERT + adapter | 79.7 | 7.10 | 16.9 | 0.51 | 4.3 |
+| LoRA, rank 8 | 65.6 | 5.35 | 33.4 | 0.88 | 4.0 |
+| Real photos | 58.1 | 0.16 | 31.2 | 0.94 | |
+
+At an equal 4,000-step budget the text representation dominates. BERT with the adapter loses 17.3 CLIP points and 38 points of object recall against CLIP, although its validation loss is within 0.0006 of CLIP's, and no guidance scale recovers the gap. Guidance saturates: alignment stops improving above w = 7.5 while fidelity keeps getting worse. No setting wins on every axis. Strength 1.25 is best for alignment (+1.09 CLIP points on COCO and +2.05 on the 50 unseen prompts), w = 2 for realism and DDIM with 10 steps for speed, at half the time per image.
+
+### Longer training
+
+To test whether BERT was simply under-trained, both adapters were continued from 4,000 to 40,000 steps on an H200 of the Explorer cluster, with the same data and settings. The trainer keeps the weights every 10,000 steps, and `scripts/eval_long_training.py` generates and scores each of them on the same 1,000 prompts and 50 own prompts with the same seeds as Milestone 3.
+
+| Steps | BERT + adapter | CLIP + adapter |
+|---|---|---|
+| 4,000 | 16.9 / 0.51 / 79.7 | 30.9 / 0.86 / 64.2 |
+| 10,000 | 20.7 / 0.69 / 72.2 | 31.4 / 0.88 / 68.4 |
+| 20,000 | 23.8 / 0.77 / 70.4 | 31.5 / 0.88 / 65.5 |
+| 30,000 | 25.1 / 0.84 / 68.6 | 31.3 / 0.89 / 65.2 |
+| 40,000 | 26.0 / 0.87 / 66.1 | 31.9 / 0.90 / 62.6 |
+
+Each cell is CLIP score / object recall / FID on the 1,000 eval prompts. The CLIP baseline without an adapter scores 34.2 / 0.89 / 65.9.
+
+BERT improves at every milestone. From 4,000 to 40,000 steps its CLIP score rises by 9.1 points [8.7, 9.6], its object recall reaches 0.87 and its FID no longer differs from the baseline (+0.2 [-3.5, +1.3]). The CLIP adapter control gains only 1.0 CLIP point, although its FID of 62.6 becomes the best of any setting. BERT still trails the baseline by 8.2 CLIP points, and on the 50 prompts outside COCO it reaches only 16.2 against 36.6. Its validation loss stayed at 0.1535 throughout, so the loss gave no sign of the gain.
+
+To repeat it, rerun the training with more steps (it resumes from the 4,000-step checkpoint) and score the milestones:
+
+```
+python scripts/train.py --variant bert_adapter --steps 40000
+python scripts/eval_long_training.py --ref REF_DIR --variant bert_adapter --steps 10000 20000 30000 40000
+```
+
+### Live demo
+
+`notebooks/08_m4_live_demo.ipynb` (code in `t2i/demo.py`) runs a Gradio app with three tabs:
+
+| Tab | What it does |
+|---|---|
+| Compare text representations | runs one prompt through CLIP (baseline), CLIP at strength 1.25, CLIP + adapter, BERT + adapter and LoRA, all from the same seed, and shows each image's CLIP score |
+| Guidance sweep | runs one text representation at w = 1, 2, 5, 7.5 and 15 |
+| Explore settings | lets you pick any text representation, sampler (DPM-Solver++ 2M, DDIM, Euler, PNDM, DDPM), step count (10 to 100), guidance, conditioning strength (0.25 to 1.5) and up to four consecutive seeds |
+
+To run it on Colab:
+
+1. Choose Runtime > Change runtime type > T4 GPU, then Runtime > Run all. The first run installs the packages and downloads about 7 GB of models, which takes 5 to 8 minutes. The status line under the images shows how long each request took; in the batch runs a T4 took about 3.7 s per image.
+2. Make sure the trained weights `train/clip_adapter/final.pt`, `train/bert_adapter/final.pt` and `train/lora/final.pt` are in `MyDrive/IE7615_Generative/`. Notebook 04 writes them after 4,000 steps; to show the 40,000-step adapters, put the `final.pt` of the longer runs in their place.
+3. The launch cell shows the demo inside the notebook. With `SHARE = True` it also prints a public gradio.live link, which anyone holding it can use while the runtime is alive, so shut the runtime down after presenting. `SCORE = False` skips the 3.9 GB CLIP scorer.
+4. If the link fails, the fallback cell runs the same comparison without Gradio.
+
+On the Explorer cluster or a local GPU, the notebook reads `T2I_STORE` like the other notebooks.
+
+The safety checker runs on every image, and blocked images are labelled. Every request is logged with its settings, scores and images to `results/m4/demo/` (`demo_log.jsonl` and `images/`). The notebook's last cell lists the prompts typed during the demo.
+
+### Gallery
+
+[`gallery/`](gallery/) holds curated generated images with their prompts, seeds and settings. It has highlights, one prompt under four text representations, the 50 prompts written outside COCO, the guidance and strength sweeps, and failure cases. Every image in it is generated, and none is a COCO photo.
+
+### Ethical reflection
+
+The final report's ethical reflection covers four topics:
+- the consent and provenance of Stable Diffusion's training data: Runway has withdrawn the original v1.5 repository, and this project loads the same weights from the community mirror listed under Models
+- stereotypes that our metrics cannot see
+- the limits of the safety checker
+- the compute cost: about 25 T4 GPU-hours to generate the 19,550 images and about 3.5 H200 GPU-hours for the longer training
 
 ## Data
 
