@@ -32,6 +32,8 @@ def main():
     store = store_dir()
     print("GPU:", torch.cuda.get_device_name(0), flush=True)
     bank = ModelBank(store, device="cuda")
+    for variant in ("clip_adapter", "bert_adapter", "lora"):
+        print(f"{variant}: trained for {bank.trained(variant)['step']} steps", flush=True)
     scorer = None if args.no_score else ClipScore("cuda")
     demo = LiveDemo(bank, scorer, log_dir=store / "results" / "m4" / "demo")
     demo.warm_up()
