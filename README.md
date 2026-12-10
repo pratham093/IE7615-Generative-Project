@@ -194,7 +194,7 @@ python scripts/eval_long_training.py --ref REF_DIR --variant bert_adapter --step
 To run it on Colab:
 
 1. Choose Runtime > Change runtime type > T4 GPU, then Runtime > Run all. The first run installs the packages and downloads about 7 GB of models, which takes 5 to 8 minutes. The status line under the images shows how long each request took; in the batch runs a T4 took about 3.7 s per image.
-2. Make sure the trained weights `train/clip_adapter/final.pt`, `train/bert_adapter/final.pt` and `train/lora/final.pt` are in `MyDrive/IE7615_Generative/`. Notebook 04 writes them after 4,000 steps; to show the 40,000-step adapters, put the `final.pt` of the longer runs in their place.
+2. Make sure the trained weights `train/clip_adapter/final.pt`, `train/bert_adapter/final.pt` and `train/lora/final.pt` are in `MyDrive/IE7615_Generative/`. Notebook 04 writes them after 4,000 steps. The notebook uses the 40,000-step adapters by default (`ADAPTER_STEPS = 40000`): put `bert_adapter_40k_final.pt` and `clip_adapter_40k_final.pt`, the `final.pt` files of the longer runs, in `MyDrive/IE7615_Generative/` itself. With `ADAPTER_STEPS = 4000` it uses the ones in `train/`.
 3. The launch cell shows the demo inside the notebook. With `SHARE = True` it also prints a public gradio.live link, which anyone holding it can use while the runtime is alive, so shut the runtime down after presenting. `SCORE = False` skips the 3.9 GB CLIP scorer.
 4. If the link fails, the fallback cell runs the same comparison without Gradio.
 
