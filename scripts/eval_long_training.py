@@ -58,7 +58,8 @@ def main():
         if not weights.exists():
             weights.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(store / "train" / args.variant / f"weights_{step}.pt", weights)
-        cfgs = [run_config(f"{tag}_{s}", "long", embedding=args.variant, prompt_set=s) for s in prompts]
+        changes = {"unet": "lora"} if args.variant == "lora" else {"embedding": args.variant}
+        cfgs = [run_config(f"{tag}_{s}", "long", prompt_set=s, **changes) for s in prompts]
         if all(len(finished_ids(gen_root / c["name"])) == len(prompts[c["prompt_set"]]) for c in cfgs):
             continue
         bank = ModelBank(mstore, device="cuda")

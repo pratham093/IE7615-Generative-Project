@@ -181,6 +181,23 @@ python scripts/train.py --variant bert_adapter --steps 40000
 python scripts/eval_long_training.py --ref REF_DIR --variant bert_adapter --steps 10000 20000 30000 40000
 ```
 
+### Combining strength and guidance
+
+Strength and guidance both push the image toward the prompt, and pushing hard with guidance makes images harsh. `scripts/eval_combos.py` combines the settings that each won one measure, generates them on the 250-prompt subset next to a regenerated baseline, and ranks them by a rule fixed before any result: the highest CLIP score among combinations whose KID is no higher than the baseline's. The two best new combinations are then scored on all 1,000 prompts and the 50 own prompts.
+
+| Setting | CLIP score | Object recall | FID | KID x 1000 | Own 50 prompts |
+|---|---|---|---|---|---|
+| Baseline, w = 7.5 | 34.2 | 0.89 | 65.9 | 5.24 | 36.6 |
+| Strength α = 1.25 | 35.3 | 0.90 | 69.1 | 4.50 | 38.6 |
+| α = 1.25 with w = 5 | 35.3 | 0.915 | 67.0 | 3.52 | 38.8 |
+| α = 1.25 with w = 3 | 34.7 | 0.90 | 64.9 | 2.05 | 37.7 |
+
+Strength 1.25 with guidance 5 is our best setting. Against the baseline it gains 1.07 CLIP points [+0.82, +1.31], 0.023 in object recall [+0.004, +0.041] and 2.29 points on the own prompts [+1.28, +3.28], while its FID does not differ (+1.1 [-0.2, +3.5]); against strength 1.25 alone its FID is 2.1 lower. Strength 1.5 fails the rule on KID (6.71), and the 40,000-step CLIP adapter loses about 2.2 CLIP points in every combination. These runs were made on an H200; the regenerated baseline matches the T4 run (CLIP difference -0.04 [-0.20, +0.09]). The selection prompts are part of the evaluation set, so the own prompts are the unbiased check.
+
+```
+python scripts/eval_combos.py --ref REF_DIR select --confirm-top 2
+```
+
 ### Live demo
 
 `notebooks/08_m4_live_demo.ipynb` (code in `t2i/demo.py`) runs a Gradio app with three tabs:
