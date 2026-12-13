@@ -172,7 +172,7 @@ To test whether BERT was simply under-trained, both adapters were continued from
 
 Each cell is CLIP score / object recall / FID on the 1,000 eval prompts. The CLIP baseline without an adapter scores 34.2 / 0.89 / 65.9.
 
-BERT improves at every milestone. From 4,000 to 40,000 steps its CLIP score rises by 9.1 points [8.7, 9.6], its object recall reaches 0.87 and its FID no longer differs from the baseline (+0.2 [-3.5, +1.3]). The CLIP adapter control gains only 1.0 CLIP point, although its FID of 62.6 becomes the best of any setting. BERT still trails the baseline by 8.2 CLIP points, and on the 50 prompts outside COCO it reaches only 16.2 against 36.6. Its validation loss stayed at 0.1535 throughout, so the loss gave no sign of the gain.
+BERT improves at every milestone. From 4,000 to 40,000 steps its CLIP score rises by 9.1 points [8.7, 9.6], its object recall reaches 0.87 and its FID no longer differs from the baseline (+0.2 [-3.5, +1.3]). The CLIP adapter control gains only 1.0 CLIP point, although its FID of 62.6 becomes the best of any setting. BERT still trails the baseline by 8.2 CLIP points, and on the 50 prompts outside COCO it reaches only 16.2 against 36.6. Its validation loss stayed at 0.1535 throughout, so the loss gave no sign of the gain. LoRA, continued the same way to 40,000 steps, changes on no measure (CLIP -0.22 [-0.50, +0.05] against its 4,000-step weights), so its short budget was not its limit.
 
 To repeat it, rerun the training with more steps (it resumes from the 4,000-step checkpoint) and score the milestones:
 
@@ -221,7 +221,7 @@ The safety checker runs on every image, and blocked images are labelled. Every r
 
 ### Gallery
 
-[`gallery/`](gallery/) holds curated generated images with their prompts, seeds and settings. It has highlights, one prompt under four text representations, the 50 prompts written outside COCO, the guidance and strength sweeps, and failure cases. Every image in it is generated, and none is a COCO photo.
+[`gallery/`](gallery/) holds curated generated images with their prompts, seeds and settings. It has highlights, one prompt under four text representations, the 50 prompts written outside COCO, the guidance and strength sweeps, failure cases, and the best setting (strength 1.25 with w = 5) next to the BERT adapter at 4,000 and 40,000 steps. Every image in it is generated, and none is a COCO photo.
 
 ### Ethical reflection
 

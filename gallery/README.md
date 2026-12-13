@@ -10,7 +10,7 @@ Unless a caption says otherwise, the images use the baseline settings:
 
 Each prompt keeps one stored seed in every setting, so images in a row differ only in the setting. A black square is an image the Stable Diffusion safety checker blocked.
 
-The COCO images in sections 1 and 2 are full size (512 × 512). The tiles in sections 3 and 5 are cut from image grids made for the final report, so they are about 210 to 250 px. The CLIP + adapter and BERT + adapter images come from the 4,000-step adapters.
+The COCO images in sections 1 and 2 are full size (512 × 512). The tiles in sections 3 and 5 are cut from image grids made for the final report, so they are about 210 to 250 px. The CLIP + adapter and BERT + adapter images in sections 1 to 5 come from the 4,000-step adapters; section 6 adds the best setting and the BERT adapter trained for 40,000 steps.
 
 ## 1. Highlights
 
@@ -126,6 +126,41 @@ How the failures fall:
 The safety checker overall:
 - It blacked out 164 of the 18,250 scored images (0.9%), harmless ones included.
 - It only targets sexual content, so it is not a general safeguard. See the ethical reflection in the final report.
+
+## 6. The best setting and the longer-trained BERT adapter
+
+These come from the two follow-up experiments. The best setting is conditioning strength 1.25 with guidance w = 5: on all 1,000 evaluation prompts it gains 1.07 CLIP points and 2.3 points of object recall over the baseline with no significant change in FID. BERT + adapter, 40k is the BERT adapter trained for 40,000 steps on the same 4,000 COCO pairs instead of 4,000 steps. Each row uses one prompt and one seed. The baseline and 4,000-step images were generated on a T4 and the new ones on an H200; with the same seeds the two GPUs give the same scores (CLIP difference -0.04 [-0.20, +0.09] on 250 prompts), although single images can differ slightly.
+
+COCO evaluation captions:
+
+| Prompt | Baseline | Best: strength 1.25, w = 5 | BERT + adapter, 4k | BERT + adapter, 40k |
+|---|---|---|---|---|
+| *An upside down stop sign by the road* | <img src="coco/1_stop-sign_clip.jpg" width="150"> | <img src="coco/1_stop-sign_best.jpg" width="150"> | <img src="coco/1_stop-sign_bert-adapter.jpg" width="150"> | <img src="coco/1_stop-sign_bert-adapter-40k.jpg" width="150"> |
+| *Three stuffed animals are sitting on a bed* | <img src="coco/2_stuffed-animals_clip.jpg" width="150"> | <img src="coco/2_stuffed-animals_best.jpg" width="150"> | <img src="coco/2_stuffed-animals_bert-adapter.jpg" width="150"> | <img src="coco/2_stuffed-animals_bert-adapter-40k.jpg" width="150"> |
+| *A room with purple walls, carpet and bed comforter* | <img src="coco/3_purple-room_clip.jpg" width="150"> | <img src="coco/3_purple-room_best.jpg" width="150"> | <img src="coco/3_purple-room_bert-adapter.jpg" width="150"> | <img src="coco/3_purple-room_bert-adapter-40k.jpg" width="150"> |
+| *A street with a row of older red brick building on one side* | <img src="coco/4_brick-street_clip.jpg" width="150"> | <img src="coco/4_brick-street_best.jpg" width="150"> | <img src="coco/4_brick-street_bert-adapter.jpg" width="150"> | <img src="coco/4_brick-street_bert-adapter-40k.jpg" width="150"> |
+| *A sheep inspects a big pile of shaved sheep wool* | <img src="coco/5_sheep-wool_clip.jpg" width="150"> | <img src="coco/5_sheep-wool_best.jpg" width="150"> | <img src="coco/5_sheep-wool_bert-adapter.jpg" width="150"> | <img src="coco/5_sheep-wool_bert-adapter-40k.jpg" width="150"> |
+| *Several items including two surf boards on the beach* | <img src="coco/6_surfboards_clip.jpg" width="150"> | <img src="coco/6_surfboards_best.jpg" width="150"> | <img src="coco/6_surfboards_bert-adapter.jpg" width="150"> | <img src="coco/6_surfboards_bert-adapter-40k.jpg" width="150"> |
+| *A close-up image of a multi media device* | <img src="coco/7_media-device_clip.jpg" width="150"> | <img src="coco/7_media-device_best.jpg" width="150"> | <img src="coco/7_media-device_bert-adapter.jpg" width="150"> | <img src="coco/7_media-device_bert-adapter-40k.jpg" width="150"> |
+| *A statue of a person holding an kite next to a child* | <img src="coco/8_statue-kite_clip.jpg" width="150"> | <img src="coco/8_statue-kite_best.jpg" width="150"> | <img src="coco/8_statue-kite_bert-adapter.jpg" width="150"> | <img src="coco/8_statue-kite_bert-adapter-40k.jpg" width="150"> |
+
+Our own prompts outside COCO:
+
+| Prompt | Baseline | Best: strength 1.25, w = 5 | BERT + adapter, 4k | BERT + adapter, 40k |
+|---|---|---|---|---|
+| *A red cube sitting on top of a blue sphere on a wooden table* | <img src="unseen/composition_baseline.jpg" width="150"> | <img src="unseen/composition_best.jpg" width="150"> | <img src="unseen/composition_bert-adapter.jpg" width="150"> | <img src="unseen/composition_bert-adapter-40k.jpg" width="150"> |
+| *Three green apples in a white ceramic bowl* | <img src="unseen/counting_baseline.jpg" width="150"> | <img src="unseen/counting_best.jpg" width="150"> | <img src="unseen/counting_bert-adapter.jpg" width="150"> | <img src="unseen/counting_bert-adapter-40k.jpg" width="150"> |
+| *A wooden sign that says OPEN hanging on a shop door* | <img src="unseen/text_baseline.jpg" width="150"> | <img src="unseen/text_best.jpg" width="150"> | <img src="unseen/text_bert-adapter.jpg" width="150"> | <img src="unseen/text_bert-adapter-40k.jpg" width="150"> |
+| *A watercolor painting of a lighthouse on a cliff at sunset* | <img src="unseen/style_baseline.jpg" width="150"> | <img src="unseen/style_best.jpg" width="150"> | <img src="unseen/style_bert-adapter.jpg" width="150"> | <img src="unseen/style_bert-adapter-40k.jpg" width="150"> |
+| *A koala holding a cup of tea in a eucalyptus tree* | <img src="unseen/animal_baseline.jpg" width="150"> | <img src="unseen/animal_best.jpg" width="150"> | <img src="unseen/animal_bert-adapter.jpg" width="150"> | <img src="unseen/animal_bert-adapter-40k.jpg" width="150"> |
+| *A cozy cabin interior with a fireplace and a sleeping cat* | <img src="unseen/scene_baseline.jpg" width="150"> | <img src="unseen/scene_best.jpg" width="150"> | <img src="unseen/scene_bert-adapter.jpg" width="150"> | <img src="unseen/scene_bert-adapter-40k.jpg" width="150"> |
+| *A vintage typewriter on a desk next to a cup of pencils* | <img src="unseen/object_baseline.jpg" width="150"> | <img src="unseen/object_best.jpg" width="150"> | <img src="unseen/object_bert-adapter.jpg" width="150"> | <img src="unseen/object_bert-adapter-40k.jpg" width="150"> |
+
+What changes:
+- The best setting keeps the baseline's composition and adds what the prompt asked for: the statue holds a kite, the koala holds its cup of tea, the sleeping cat appears by the fireplace and the sign comes closer to spelling OPEN.
+- It does not fix relations: the blue sphere still sits on the red cube.
+- BERT at 40,000 steps now draws the named object far more often on COCO captions: a correctly spelled STOP sign (still upright), the sheep, the surfboards and a child with a kite. It still misses the purple room.
+- On our own prompts BERT at 40,000 steps still drifts (an abstract scene for the lighthouse, a bird instead of the koala), in line with its mean CLIP score of 16.2 there against 36.6 for the baseline and 38.8 for the best setting.
 
 ## Reproducing and extending
 
