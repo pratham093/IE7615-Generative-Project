@@ -1,0 +1,29 @@
+setting,prompt type,prompts,"CLIP, with","CLIP, without","object recall, with","object recall, without"
+Baseline,counting,121,34.288,34.219,0.873,0.895
+Baseline,spatial,245,34.605,34.105,0.875,0.898
+Baseline,colour,174,35.872,33.881,0.923,0.886
+Baseline,text,37,33.947,34.238,0.917,0.892
+Guidance w = 2,counting,121,31.347,31.501,0.811,0.805
+Guidance w = 2,spatial,245,31.663,31.424,0.754,0.823
+Guidance w = 2,colour,174,32.314,31.307,0.839,0.798
+Guidance w = 2,text,37,31.939,31.465,0.778,0.806
+"DDIM, 10 steps",counting,121,34.507,33.731,0.933,0.854
+"DDIM, 10 steps",spatial,245,34.254,33.686,0.842,0.87
+"DDIM, 10 steps",colour,174,35.177,33.541,0.858,0.864
+"DDIM, 10 steps",text,37,34.943,33.782,0.917,0.861
+Conditioning strength 1.25,counting,121,35.209,35.337,0.943,0.889
+Conditioning strength 1.25,spatial,245,35.815,35.162,0.883,0.899
+Conditioning strength 1.25,colour,174,37.012,34.966,0.927,0.888
+Conditioning strength 1.25,text,37,35.514,35.314,0.958,0.893
+CLIP + adapter,counting,121,31.199,30.869,0.904,0.855
+CLIP + adapter,spatial,245,31.189,30.818,0.821,0.874
+CLIP + adapter,colour,174,31.87,30.707,0.85,0.863
+CLIP + adapter,text,37,30.757,30.915,0.708,0.865
+BERT + adapter,counting,121,16.84,16.89,0.626,0.497
+BERT + adapter,spatial,245,17.068,16.824,0.517,0.51
+BERT + adapter,colour,174,16.435,16.978,0.489,0.517
+BERT + adapter,text,37,17.241,16.87,0.139,0.523
+LoRA,counting,121,33.844,33.31,0.885,0.879
+LoRA,spatial,245,34.066,33.15,0.889,0.877
+LoRA,colour,174,34.383,33.162,0.877,0.88
+LoRA,text,37,34.11,33.346,0.958,0.877

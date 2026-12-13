@@ -36,6 +36,7 @@ We condition a pre-trained latent diffusion model, Stable Diffusion v1.5, on Tra
 | `notebooks/08_m4_live_demo.ipynb` | Milestone 4 live demo in Gradio, with a public link and a fallback cell |
 | `notebooks/09_m4_long_training.ipynb` | continues the BERT adapter run past 4,000 steps on Colab, keeping the weights every 10,000 steps |
 | `gallery/` | curated generated images with their prompts, seeds and settings, including failure cases |
+| `results/` | the final scores and tables behind the report, including the longer-training and combination experiments |
 | `scripts/` | command line versions of the notebook steps |
 | `slurm/` | environment setup and job script for the Explorer cluster |
 | `run_m1.bat`, `run_m1.sh` | one-step Milestone 1 run on a laptop GPU, guide in `RUN_ON_A_LAPTOP.md` |
